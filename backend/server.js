@@ -5,6 +5,17 @@ import { fileURLToPath } from 'url';
 import fs from 'fs';
 import getDb from './db.js';
 import { startScheduler, triggerScreenshotNow } from './scheduler.js';
+import {
+  createExportTask,
+  listExportTasks,
+  pauseExportTask,
+  resumeExportTask,
+  cancelExportTask,
+  subscribeTaskEvents,
+  downloadExport,
+  startCleanupJob,
+  getExportDir
+} from './exportManager.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -156,8 +167,92 @@ app.get('/api/urls/:id', async (req, res) => {
   res.json(url);
 });
 
+app.post('/api/exports', async (req, res) => {
+  try {
+    const { urlIds, mode, startDate, endDate } = req.body;
+    const task = await createExportTask({ urlIds, mode, startDate, endDate });
+    res.status(201).json(task);
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+app.get('/api/exports', async (req, res) => {
+  try {
+    const tasks = await listExportTasks();
+    res.json(tasks);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.get('/api/exports/:id', async (req, res) => {
+  try {
+    const db = await getDb();
+    const task = db.prepare('SELECT * FROM export_tasks WHERE id = ?').get(req.params.id);
+    if (!task) {
+      return res.status(404).json({ error: '任务不存在' });
+    }
+    res.json(task);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.get('/api/exports/:id/events', (req, res) => {
+  res.setHeader('Content-Type', 'text/event-stream');
+  res.setHeader('Cache-Control', 'no-cache');
+  res.setHeader('Connection', 'keep-alive');
+  res.setHeader('X-Accel-Buffering', 'no');
+  res.flushHeaders();
+  res.write('data: {"type":"connected"}\n\n');
+  subscribeTaskEvents(req.params.id, res);
+  req.on('close', () => {});
+});
+
+app.post('/api/exports/:id/pause', async (req, res) => {
+  try {
+    const task = await pauseExportTask(req.params.id);
+    res.json(task);
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+app.post('/api/exports/:id/resume', async (req, res) => {
+  try {
+    const task = await resumeExportTask(req.params.id);
+    res.json(task);
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+app.post('/api/exports/:id/cancel', async (req, res) => {
+  try {
+    await cancelExportTask(req.params.id);
+    res.json({ success: true });
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+app.get('/api/exports/:id/download', async (req, res) => {
+  try {
+    const task = await downloadExport(req.params.id);
+    const fileName = path.basename(task.download_path);
+    res.setHeader('Content-Type', 'application/zip');
+    res.setHeader('Content-Disposition', `attachment; filename="${encodeURIComponent(fileName)}"`);
+    const stream = fs.createReadStream(task.download_path);
+    stream.pipe(res);
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
 app.listen(PORT, async () => {
   console.log(`后端服务运行在 http://localhost:${PORT}`);
   await getDb();
   startScheduler();
+  startCleanupJob();
 });

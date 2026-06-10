@@ -10,7 +10,7 @@ function getScreenshotUrl(filePath) {
   return '/' + filePath.slice(idx).replace(/\\/g, '/')
 }
 
-export default function ScreenshotTimeline() {
+export default function ScreenshotTimeline({ onOpenExport }) {
   const { id } = useParams()
   const navigate = useNavigate()
   const [urlInfo, setUrlInfo] = useState(null)
@@ -117,46 +117,56 @@ export default function ScreenshotTimeline() {
       </div>
 
       <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-4 mb-6">
-        <div className="flex justify-between items-center">
+        <div className="flex justify-between items-center flex-wrap gap-3">
           <div className="text-sm text-gray-600">
             共 <span className="font-medium text-gray-900">{screenshots.length}</span> 张截图
           </div>
-          {compareMode ? (
-            <div className="flex gap-2">
-              <span className="text-sm text-gray-500 py-1.5">
-                已选: {compareSelection.length} / 2
-                {compareSelection.length === 2 && ' (再点将替换较早的那张)'}
-              </span>
+          <div className="flex gap-2 flex-wrap">
+            {onOpenExport && screenshots.length > 0 && (
               <button
-                onClick={startCompare}
-                disabled={compareSelection.length < 2}
-                className="bg-blue-600 text-white px-4 py-1.5 rounded-lg text-sm hover:bg-blue-700 disabled:opacity-50"
+                onClick={() => onOpenExport(parseInt(id))}
+                className="bg-indigo-50 text-indigo-700 px-4 py-1.5 rounded-lg text-sm hover:bg-indigo-100"
               >
-                开始对比
+                导出截图
               </button>
+            )}
+            {compareMode ? (
+              <>
+                <span className="text-sm text-gray-500 py-1.5">
+                  已选: {compareSelection.length} / 2
+                  {compareSelection.length === 2 && ' (再点将替换较早的那张)'}
+                </span>
+                <button
+                  onClick={startCompare}
+                  disabled={compareSelection.length < 2}
+                  className="bg-blue-600 text-white px-4 py-1.5 rounded-lg text-sm hover:bg-blue-700 disabled:opacity-50"
+                >
+                  开始对比
+                </button>
+                <button
+                  onClick={resetCompareSelection}
+                  className="bg-gray-100 text-gray-700 px-4 py-1.5 rounded-lg text-sm hover:bg-gray-200"
+                >
+                  取消
+                </button>
+              </>
+            ) : (
               <button
-                onClick={resetCompareSelection}
-                className="bg-gray-100 text-gray-700 px-4 py-1.5 rounded-lg text-sm hover:bg-gray-200"
+                onClick={() => {
+                  if (screenshots.length < 2) {
+                    alert('至少需要两张截图才能对比')
+                    return
+                  }
+                  setCompareSelection([])
+                  setShowCompare(false)
+                  setCompareMode(true)
+                }}
+                className="bg-blue-50 text-blue-700 px-4 py-1.5 rounded-lg text-sm hover:bg-blue-100"
               >
-                取消
+                对比模式
               </button>
-            </div>
-          ) : (
-            <button
-              onClick={() => {
-                if (screenshots.length < 2) {
-                  alert('至少需要两张截图才能对比')
-                  return
-                }
-                setCompareSelection([])
-                setShowCompare(false)
-                setCompareMode(true)
-              }}
-              className="bg-blue-50 text-blue-700 px-4 py-1.5 rounded-lg text-sm hover:bg-blue-100"
-            >
-              对比模式
-            </button>
-          )}
+            )}
+          </div>
         </div>
       </div>
 

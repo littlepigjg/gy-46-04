@@ -10,7 +10,7 @@ const FREQUENCY_LABELS = {
   monthly: '每月'
 }
 
-export default function UrlList() {
+export default function UrlList({ onOpenExport }) {
   const [urls, setUrls] = useState([])
   const [showAddForm, setShowAddForm] = useState(false)
   const [formData, setFormData] = useState({ url: '', name: '', frequency: 'daily' })
@@ -173,7 +173,7 @@ export default function UrlList() {
                     )}
                   </div>
                 </div>
-                <div className="flex gap-2 ml-4">
+                <div className="flex gap-2 ml-4 flex-wrap justify-end">
                   <button
                     onClick={() => handleScreenshot(item.id)}
                     disabled={screenshottingId === item.id}
@@ -181,6 +181,17 @@ export default function UrlList() {
                   >
                     {screenshottingId === item.id ? '截图中...' : '立即截图'}
                   </button>
+                  {onOpenExport && (
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        onOpenExport(item.id)
+                      }}
+                      className="bg-indigo-50 text-indigo-700 px-3 py-1.5 rounded-lg text-sm hover:bg-indigo-100"
+                    >
+                      导出
+                    </button>
+                  )}
                   <button
                     onClick={() => handleDelete(item.id, item.name)}
                     className="bg-red-50 text-red-700 px-3 py-1.5 rounded-lg text-sm hover:bg-red-100"

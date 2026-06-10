@@ -83,6 +83,31 @@ async function initDb() {
 
     CREATE INDEX IF NOT EXISTS idx_screenshots_url_id ON screenshots(url_id);
     CREATE INDEX IF NOT EXISTS idx_screenshots_created_at ON screenshots(created_at);
+
+    CREATE TABLE IF NOT EXISTS export_tasks (
+      id TEXT PRIMARY KEY,
+      status TEXT NOT NULL DEFAULT 'pending',
+      mode TEXT NOT NULL DEFAULT 'merged',
+      url_ids TEXT NOT NULL,
+      start_date TEXT,
+      end_date TEXT,
+      total_files INTEGER DEFAULT 0,
+      processed_files INTEGER DEFAULT 0,
+      current_file TEXT,
+      total_bytes INTEGER DEFAULT 0,
+      progress REAL DEFAULT 0,
+      started_at DATETIME,
+      completed_at DATETIME,
+      expired_at DATETIME,
+      download_path TEXT,
+      download_url TEXT,
+      file_count INTEGER DEFAULT 0,
+      error_message TEXT,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_export_tasks_status ON export_tasks(status);
+    CREATE INDEX IF NOT EXISTS idx_export_tasks_created_at ON export_tasks(created_at);
   `);
 
   const wrappedDb = {

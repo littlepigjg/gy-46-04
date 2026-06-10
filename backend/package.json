@@ -9,10 +9,12 @@
     "dev": "node --watch server.js"
   },
   "dependencies": {
+    "archiver": "^8.0.0",
     "cors": "^2.8.5",
     "express": "^4.19.2",
     "node-cron": "^3.0.3",
     "puppeteer": "^24.15.0",
-    "sql.js": "^1.10.3"
+    "sql.js": "^1.10.3",
+    "uuid": "^14.0.0"
   }
 }
